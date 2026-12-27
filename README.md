@@ -8,7 +8,7 @@ Aplicación Android nativa para registrar llamadas entrantes y detectar señales
 
 - Detectar cambios de estado de llamada mediante el broadcast público PHONE_STATE.
 - Revisar, solo con autorización explícita del usuario, las notificaciones del teléfono para buscar textos como «Número privado», «Número oculto», «Private number» o «No caller ID».
-- Registrar hora, tipo de señal y fuente, sin copiar ni almacenar el número telefónico ni el contenido completo de las notificaciones.
+- Registrar hora, tipo de señal, fuente y los números que Android exponga explícitamente en llamadas normales. Los datos quedan en el almacenamiento privado local.
 - Clasificar un prefijo +53 visible como **prefijo cubano visible**, no como origen autenticado.
 - Mantener el historial en almacenamiento privado local del teléfono.
 - Funcionar sin cuenta, servidor, analítica ni permiso de Internet.
@@ -25,7 +25,7 @@ Aplicación Android nativa para registrar llamadas entrantes y detectar señales
 
 1. Android emite el estado de llamada entrante. Esto confirma que está sonando el teléfono, pero el broadcast no proporciona de forma fiable el número ni la causa de privacidad.
 2. Si el usuario habilita el acceso a notificaciones, el servicio observa notificaciones de aplicaciones telefónicas y clasifica únicamente textos que coincidan con patrones locales.
-3. Las dos señales se guardan por separado. Una llamada solo se marca como privada cuando una notificación contiene una indicación explícita; de lo contrario queda como llamada entrante sin clasificación.
+3. Las señales se guardan por separado. Cuando el usuario activa el rol de identificador de llamadas, Android puede entregar números de llamadas normales (no restringidas) al servicio CallerIdScreeningService. El acceso a notificaciones sirve como respaldo si Teléfono publica el número. Una llamada solo se marca como privada cuando existe una indicación explícita.
 
 La detección por notificaciones depende del idioma, la versión de Teléfono de Google, MIUI/HyperOS y la forma en que esa aplicación presente las llamadas. No es una garantía.
 
@@ -33,6 +33,7 @@ La detección por notificaciones depende del idioma, la versión de Teléfono de
 
 - READ_PHONE_STATE: observar el estado de llamada.
 - Acceso especial a notificaciones: leer y clasificar notificaciones de llamada del teléfono, si el usuario lo concede.
+- Rol de identificador/filtrado de llamadas de Android 10+: permite recibir identificadores visibles de llamadas normales. Debe activarse expresamente desde la app.
 
 No solicita READ_CALL_LOG, contactos, micrófono, SMS, ubicación ni Internet.
 
@@ -61,7 +62,7 @@ No uses llamadas a terceros para probar ni intentes obtener datos de señalizaci
 
 ## Qué no puede hacer
 
-- Mostrar un número oculto por CLIR.
+- Mostrar un número oculto por CLIR: Android no entrega al servicio los datos de llamadas con presentación restringida, desconocida o no disponible.
 - Decodificar el número original desde #31#.
 - Asegurar que una llamada procede físicamente de Cuba porque el prefijo visible sea +53.
 - Acceder a bases internas de ETECSA ni a datos del operador.
@@ -69,4 +70,4 @@ No uses llamadas a terceros para probar ni intentes obtener datos de señalizaci
 
 ## Estado
 
-Primera base funcional en desarrollo. El resultado de GitHub Actions valida compilación y pruebas unitarias; la detección real debe validarse en el Redmi 12C con llamadas controladas.
+Versión 0.3.0 en desarrollo. GitHub Actions valida compilación y pruebas unitarias; la detección real debe validarse en el Redmi 12C. Los números visibles se almacenan localmente y pueden borrarse desde la app.
