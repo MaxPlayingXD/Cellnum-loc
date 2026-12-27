@@ -4,7 +4,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.telecom.Call;
 import android.telecom.CallScreeningService;
-import android.telecom.CallResponse;
+import android.telecom.CallScreeningService.CallResponse;
 import android.telecom.TelecomManager;
 
 /**
