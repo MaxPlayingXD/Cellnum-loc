@@ -5,7 +5,6 @@ import android.os.Build;
 import android.telecom.Call;
 import android.telecom.CallScreeningService;
 import android.telecom.CallScreeningService.CallResponse;
-import android.telecom.TelecomManager;
 
 /**
  * Receives caller-ID data that Android makes available for ordinary calls.
@@ -18,9 +17,9 @@ public class CallerIdScreeningService extends CallScreeningService {
 
         int direction = details.getCallDirection();
         Uri handle = details.getHandle();
-        String number = details.getHandlePresentation() == TelecomManager.PRESENTATION_ALLOWED
-                ? VisibleNumberExtractor.fromTelUri(handle)
-                : null;
+        // Android does not invoke this service for restricted/unknown caller-ID
+        // presentations. A tel handle here is therefore a number Android exposed.
+        String number = VisibleNumberExtractor.fromTelUri(handle);
 
         if (number != null) {
             String label;
@@ -36,13 +35,6 @@ public class CallerIdScreeningService extends CallScreeningService {
                     this,
                     "VISIBLE_NUMBER",
                     label + number,
-                    "Android CallScreeningService"
-            );
-        } else if (details.getHandlePresentation() == TelecomManager.PRESENTATION_RESTRICTED) {
-            CallEventStore.add(
-                    this,
-                    "PRIVATE",
-                    "Android indicó presentación restringida; no entregó los dígitos.",
                     "Android CallScreeningService"
             );
         }
