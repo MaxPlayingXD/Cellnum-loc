@@ -6,8 +6,8 @@ import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 
 /**
- * Optional, user-authorized heuristic. Stores only the classification, never
- * the phone number or the notification's original text.
+ * Reads only caller-ID hints that the phone app exposes in notifications.
+ * Original notification text and telephone numbers are never persisted.
  */
 public class PhoneNotificationListener extends NotificationListenerService {
     @Override
@@ -26,13 +26,22 @@ public class PhoneNotificationListener extends NotificationListenerService {
             return;
         }
 
-        String title = asText(extras.getCharSequence(Notification.EXTRA_TITLE));
-        String text = asText(extras.getCharSequence(Notification.EXTRA_TEXT));
-        String bigText = asText(extras.getCharSequence(Notification.EXTRA_BIG_TEXT));
-        String subText = asText(extras.getCharSequence(Notification.EXTRA_SUB_TEXT));
-        String combined = title + " " + text + " " + bigText + " " + subText;
+        StringBuilder visibleText = new StringBuilder();
+        append(visibleText, extras.getCharSequence(Notification.EXTRA_TITLE));
+        append(visibleText, extras.getCharSequence(Notification.EXTRA_TITLE_BIG));
+        append(visibleText, extras.getCharSequence(Notification.EXTRA_TEXT));
+        append(visibleText, extras.getCharSequence(Notification.EXTRA_BIG_TEXT));
+        append(visibleText, extras.getCharSequence(Notification.EXTRA_SUB_TEXT));
 
-        CallClassifier.Kind kind = CallClassifier.classifyNotification(combined);
+        CharSequence[] lines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES);
+        if (lines != null) {
+            for (CharSequence line : lines) {
+                append(visibleText, line);
+            }
+        }
+
+        CallClassifier.Kind kind =
+                CallClassifier.classifyNotification(visibleText.toString());
         String source = sbn.getPackageName();
 
         switch (kind) {
@@ -40,7 +49,7 @@ public class PhoneNotificationListener extends NotificationListenerService {
                 CallEventStore.add(
                         this,
                         "PRIVATE",
-                        "La notificación del teléfono indica explícitamente un número privado/oculto.",
+                        "Teléfono publicó una indicación explícita de número privado/oculto.",
                         source
                 );
                 break;
@@ -48,7 +57,7 @@ public class PhoneNotificationListener extends NotificationListenerService {
                 CallEventStore.add(
                         this,
                         "UNKNOWN",
-                        "La notificación del teléfono indica identificador desconocido o no disponible.",
+                        "Teléfono publicó una indicación explícita de identificador desconocido/no disponible.",
                         source
                 );
                 break;
@@ -56,7 +65,7 @@ public class PhoneNotificationListener extends NotificationListenerService {
                 CallEventStore.add(
                         this,
                         "CUBA_PREFIX_VISIBLE",
-                        "La notificación muestra un prefijo +53. Esto no autentica la ubicación ni la red de origen.",
+                        "La notificación mostró un prefijo +53. No verifica la red ni el origen de la llamada.",
                         source
                 );
                 break;
@@ -65,11 +74,20 @@ public class PhoneNotificationListener extends NotificationListenerService {
                     CallEventStore.add(
                             this,
                             "CALL_NOTIFICATION",
-                            "Se observó una notificación de llamada sin texto que identifique su privacidad.",
+                            "Notificación de llamada observada; no contenía una indicación explícita de privacidad.",
                             source
                     );
                 }
                 break;
+        }
+    }
+
+    private static void append(StringBuilder target, CharSequence value) {
+        if (value != null && value.length() > 0) {
+            if (target.length() > 0) {
+                target.append(' ');
+            }
+            target.append(value);
         }
     }
 
@@ -82,9 +100,5 @@ public class PhoneNotificationListener extends NotificationListenerService {
                 || value.contains("incall")
                 || value.equals("com.android.phone")
                 || value.equals("com.android.server.telecom");
-    }
-
-    private static String asText(CharSequence value) {
-        return value == null ? "" : value.toString();
     }
 }
