@@ -1,0 +1,72 @@
+# Cellnum Loc
+
+Aplicación Android nativa para registrar llamadas entrantes y detectar señales de número privado usando únicamente las interfaces públicas de Android.
+
+**Límite técnico y de privacidad:** Cellnum Loc no puede recuperar un número que la red telefónica entrega con CLIR/restricción de presentación. No intenta eludir esa restricción, acceder a señalización privada del operador, leer interfaces RIL no documentadas ni identificar a una persona por medios externos.
+
+## Objetivo de esta primera versión
+
+- Detectar cambios de estado de llamada mediante el broadcast público PHONE_STATE.
+- Revisar, solo con autorización explícita del usuario, las notificaciones del teléfono para buscar textos como «Número privado», «Número oculto», «Private number» o «No caller ID».
+- Registrar hora, tipo de señal y fuente, sin copiar ni almacenar el número telefónico ni el contenido completo de las notificaciones.
+- Clasificar un prefijo +53 visible como **prefijo cubano visible**, no como origen autenticado.
+- Mantener el historial en almacenamiento privado local del teléfono.
+- Funcionar sin cuenta, servidor, analítica ni permiso de Internet.
+
+## Dispositivo de referencia
+
+- Xiaomi Redmi 12C
+- Android 14
+- Aplicación Teléfono de Google
+- Sin root
+- SIM Cubacel para pruebas controladas
+
+## Cómo funciona
+
+1. Android emite el estado de llamada entrante. Esto confirma que está sonando el teléfono, pero el broadcast no proporciona de forma fiable el número ni la causa de privacidad.
+2. Si el usuario habilita el acceso a notificaciones, el servicio observa notificaciones de aplicaciones telefónicas y clasifica únicamente textos que coincidan con patrones locales.
+3. Las dos señales se guardan por separado. Una llamada solo se marca como privada cuando una notificación contiene una indicación explícita; de lo contrario queda como llamada entrante sin clasificación.
+
+La detección por notificaciones depende del idioma, la versión de Teléfono de Google, MIUI/HyperOS y la forma en que esa aplicación presente las llamadas. No es una garantía.
+
+## Permisos
+
+- READ_PHONE_STATE: observar el estado de llamada.
+- Acceso especial a notificaciones: leer y clasificar notificaciones de llamada del teléfono, si el usuario lo concede.
+
+No solicita READ_CALL_LOG, contactos, micrófono, SMS, ubicación ni Internet.
+
+## Compilar
+
+Abre el proyecto en Android Studio con JDK 17 y deja que Gradle sincronice las dependencias. La compilación automática está en GitHub Actions:
+
+- APK de depuración: app/build/outputs/apk/debug/app-debug.apk
+- Pruebas unitarias: testDebugUnitTest
+
+También puedes ejecutar en un entorno con Android SDK 36 y Gradle 9.9.3:
+
+    gradle testDebugUnitTest assembleDebug
+
+## Prueba controlada sugerida
+
+Usa los dos teléfonos/SIM que controlas:
+
+1. Llama con identificador visible y confirma que el móvil receptor registra el estado de llamada.
+2. Realiza una llamada de prueba con CLIR desde el teléfono emisor, usando el código de activación confirmado por el operador.
+3. Comprueba si Teléfono de Google muestra «Número privado» o equivalente y si Cellnum Loc lo clasifica.
+4. Repite con distintos idiomas/ajustes de notificación y compara los resultados.
+5. Exporta o comparte manualmente los resultados solo si deseas revisarlos; por defecto se quedan en el dispositivo.
+
+No uses llamadas a terceros para probar ni intentes obtener datos de señalización que el operador no expone al abonado.
+
+## Qué no puede hacer
+
+- Mostrar un número oculto por CLIR.
+- Decodificar el número original desde #31#.
+- Asegurar que una llamada procede físicamente de Cuba porque el prefijo visible sea +53.
+- Acceder a bases internas de ETECSA ni a datos del operador.
+- Garantizar una detección si el fabricante o la app de teléfono no publica una notificación legible.
+
+## Estado
+
+Primera base funcional en desarrollo. El resultado de GitHub Actions valida compilación y pruebas unitarias; la detección real debe validarse en el Redmi 12C con llamadas controladas.
