@@ -5,8 +5,8 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
- * Classifies only text that the phone app has chosen to show in a notification.
- * It never attempts to infer or reconstruct a hidden telephone number.
+ * Classifies only explicit caller-ID wording or a visible Cuban-style prefix
+ * in text exposed by the phone app. It never reconstructs hidden caller IDs.
  */
 public final class CallClassifier {
     public enum Kind {
@@ -20,6 +20,31 @@ public final class CallClassifier {
             "(?<![0-9])(?:\\+53|0053)(?:[\\s().-]*[0-9]){7,10}(?![0-9])"
     );
 
+    private static final String[] PRIVATE_PHRASES = {
+            "numero privado",
+            "private number",
+            "private caller",
+            "numero oculto",
+            "llamada privada",
+            "caller id hidden",
+            "anonymous caller",
+            "numero anonimo",
+            "restricted caller",
+            "identificador oculto",
+            "identificador privado"
+    };
+
+    private static final String[] UNKNOWN_PHRASES = {
+            "unknown caller",
+            "unknown number",
+            "numero desconocido",
+            "identidad no disponible",
+            "caller id unavailable",
+            "no caller id",
+            "numero no disponible",
+            "identificador no disponible"
+    };
+
     private CallClassifier() {
     }
 
@@ -30,28 +55,13 @@ public final class CallClassifier {
 
         String normalized = normalize(text);
 
-        if (containsAny(normalized,
-                "numero privado",
-                "private number",
-                "private caller",
-                "numero oculto",
-                "llamada privada",
-                "caller id hidden",
-                "anonymous caller",
-                "numero anonimo",
-                "restricted caller",
-                "restricted")) {
+        // Explicit private/hidden wording takes precedence over every other
+        // hint, including a visible prefix elsewhere in the notification.
+        if (containsAny(normalized, PRIVATE_PHRASES)) {
             return Kind.PRIVATE;
         }
 
-        if (containsAny(normalized,
-                "unknown caller",
-                "unknown number",
-                "numero desconocido",
-                "identidad no disponible",
-                "caller id unavailable",
-                "no caller id",
-                "unavailable")) {
+        if (containsAny(normalized, UNKNOWN_PHRASES)) {
             return Kind.UNKNOWN;
         }
 
@@ -74,6 +84,6 @@ public final class CallClassifier {
     private static String normalize(String value) {
         String withoutMarks = Normalizer.normalize(value, Normalizer.Form.NFD)
                 .replaceAll("\\p{M}+", "");
-        return withoutMarks.toLowerCase(Locale.ROOT);
+        return withoutMarks.toLowerCase(Locale.ROOT).replaceAll("\\s+", " ").trim();
     }
 }
