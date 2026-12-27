@@ -10,6 +10,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.app.role.RoleManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -24,6 +25,7 @@ import java.util.Date;
 
 public class MainActivity extends Activity {
     private static final int REQUEST_PHONE_STATE = 301;
+    private static final int REQUEST_CALL_SCREENING_ROLE = 302;
     private static final int BG = Color.rgb(9, 9, 11);
     private static final int SURFACE = Color.rgb(24, 24, 29);
     private static final int MUTED = Color.rgb(163, 163, 175);
@@ -34,6 +36,7 @@ public class MainActivity extends Activity {
 
     private TextView phonePermissionText;
     private TextView notificationPermissionText;
+    private TextView callerIdRoleText;
     private TextView summaryText;
     private LinearLayout historyContainer;
 
@@ -80,6 +83,10 @@ public class MainActivity extends Activity {
 
         notificationPermissionText = text("", 14, WHITE, false);
         statusCard.addView(notificationPermissionText);
+        addSpace(statusCard, 8);
+
+        callerIdRoleText = text("", 14, WHITE, false);
+        statusCard.addView(callerIdRoleText);
         addSpace(statusCard, 12);
 
         summaryText = text("", 13, MUTED, false);
@@ -97,6 +104,11 @@ public class MainActivity extends Activity {
         page.addView(notificationButton);
 
         addSpace(page, 9);
+        Button callerIdButton = makeButton("Activar identificador de llamadas normales", Color.rgb(65, 65, 78));
+        callerIdButton.setOnClickListener(v -> requestCallScreeningRole());
+        page.addView(callerIdButton);
+
+        addSpace(page, 9);
         Button refreshButton = makeButton("Actualizar estado", Color.rgb(65, 65, 78));
         refreshButton.setOnClickListener(v -> refreshInterface());
         page.addView(refreshButton);
@@ -111,6 +123,8 @@ public class MainActivity extends Activity {
         addSpace(infoCard, 7);
         infoCard.addView(text("• Identificador desconocido/no disponible", 14, WHITE, false));
         addSpace(infoCard, 7);
+        infoCard.addView(text("• Números visibles de llamadas normales, cuando Android los entrega", 14, WHITE, false));
+        addSpace(infoCard, 7);
         infoCard.addView(text("• Prefijo +53 visible, sin verificar su autenticidad", 14, WHITE, false));
         addSpace(infoCard, 7);
         infoCard.addView(text("• Clasificación prioritaria de privado y eliminación de eventos duplicados", 14, WHITE, false));
@@ -118,7 +132,7 @@ public class MainActivity extends Activity {
 
         addSpace(page, 12);
         TextView limitation = text(
-                "IMPORTANTE: Android no entrega a esta app los dígitos que el operador oculta mediante CLIR. Cellnum Loc no puede revelar el número real de una llamada privada.",
+                "IMPORTANTE: Cellnum Loc muestra los números que Android entrega en llamadas normales. Si el operador restringe el identificador mediante CLIR, Android no proporciona los dígitos y la app no puede recuperarlos.",
                 13,
                 AMBER,
                 false
@@ -152,6 +166,7 @@ public class MainActivity extends Activity {
         boolean phoneGranted = Build.VERSION.SDK_INT < 23
                 || checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED;
         boolean notificationGranted = isNotificationAccessEnabled();
+        boolean callerIdGranted = isCallScreeningRoleHeld();
 
         phonePermissionText.setText((phoneGranted ? "● " : "○ ")
                 + "Estado de llamadas: " + (phoneGranted ? "PERMITIDO" : "PENDIENTE"));
@@ -161,9 +176,14 @@ public class MainActivity extends Activity {
                 + "Lectura de notificaciones: " + (notificationGranted ? "PERMITIDA" : "PENDIENTE"));
         notificationPermissionText.setTextColor(notificationGranted ? GREEN : AMBER);
 
+        callerIdRoleText.setText((callerIdGranted ? "● " : "○ ")
+                + "Identificador de llamadas normales: " + (callerIdGranted ? "ACTIVADO" : "PENDIENTE"));
+        callerIdRoleText.setTextColor(callerIdGranted ? GREEN : AMBER);
+
         JSONArray events = CallEventStore.read(this);
         int privateCount = 0;
         int incomingCount = 0;
+        int visibleNumberCount = 0;
         for (int i = 0; i < events.length(); i++) {
             JSONObject event = events.optJSONObject(i);
             if (event == null) {
@@ -230,6 +250,7 @@ public class MainActivity extends Activity {
             case "OFFHOOK": return "LLAMADA ACTIVA";
             case "IDLE": return "TELÉFONO EN REPOSO";
             case "CALL_NOTIFICATION": return "NOTIFICACIÓN DE LLAMADA";
+            case "VISIBLE_NUMBER": return "NÚMERO VISIBLE";
             default: return kind;
         }
     }
@@ -247,6 +268,34 @@ public class MainActivity extends Activity {
         } else {
             Toast.makeText(this, "El permiso telefónico ya está concedido", Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private boolean isCallScreeningRoleHeld() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false;
+        RoleManager roleManager = getSystemService(RoleManager.class);
+        return roleManager != null
+                && roleManager.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING)
+                && roleManager.isRoleHeld(RoleManager.ROLE_CALL_SCREENING);
+    }
+
+    private void requestCallScreeningRole() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            Toast.makeText(this, "El identificador avanzado requiere Android 10 o superior.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        RoleManager roleManager = getSystemService(RoleManager.class);
+        if (roleManager == null || !roleManager.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING)) {
+            Toast.makeText(this, "Este dispositivo no ofrece el rol de identificador de llamadas.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (roleManager.isRoleHeld(RoleManager.ROLE_CALL_SCREENING)) {
+            Toast.makeText(this, "El identificador ya está activado.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        startActivityForResult(
+                roleManager.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING),
+                REQUEST_CALL_SCREENING_ROLE
+        );
     }
 
     private void openNotificationSettings() {
@@ -312,7 +361,7 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == REQUEST_PHONE_STATE) {
+        if (requestCode == REQUEST_PHONE_STATE || requestCode == REQUEST_CALL_SCREENING_ROLE) {
             refreshInterface();
             String message = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED
                     ? "Detección de estado telefónico activada"
