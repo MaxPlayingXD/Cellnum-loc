@@ -10,7 +10,8 @@ import org.json.JSONObject;
 final class CallEventStore {
     private static final String PREFS = "cellnum_loc_events";
     private static final String KEY_EVENTS = "events";
-    private static final int MAX_EVENTS = 100;
+    private static final int MAX_EVENTS = 150;
+    private static final long DEDUPE_WINDOW_MS = 4000L;
 
     private CallEventStore() {
     }
@@ -19,12 +20,19 @@ final class CallEventStore {
         long now = System.currentTimeMillis();
         JSONArray oldEvents = read(context);
 
-        if (oldEvents.length() > 0) {
-            JSONObject latest = oldEvents.optJSONObject(0);
-            if (latest != null
-                    && kind.equals(latest.optString("kind"))
-                    && source.equals(latest.optString("source"))
-                    && now - latest.optLong("time") < 2500L) {
+        // NotificationListenerService may receive multiple updates for one
+        // notification. Search recent events, not only index zero, because a
+        // PHONE_STATE event can be interleaved between notification updates.
+        int recentLimit = Math.min(oldEvents.length(), 12);
+        for (int i = 0; i < recentLimit; i++) {
+            JSONObject recent = oldEvents.optJSONObject(i);
+            if (recent == null) {
+                continue;
+            }
+            long age = now - recent.optLong("time");
+            if (age >= 0L && age < DEDUPE_WINDOW_MS
+                    && kind.equals(recent.optString("kind"))
+                    && source.equals(recent.optString("source"))) {
                 return;
             }
         }
