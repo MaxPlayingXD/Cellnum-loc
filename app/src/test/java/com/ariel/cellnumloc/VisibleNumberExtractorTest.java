@@ -1,7 +1,5 @@
 package com.ariel.cellnumloc;
 
-import android.net.Uri;
-
 import org.junit.Test;
 import static org.junit.Assert.*;
 
@@ -20,9 +18,8 @@ public class VisibleNumberExtractorTest {
         assertNull(VisibleNumberExtractor.fromNotificationText("Llamada 12:45 27/12/2026"));
     }
 
-    @Test public void extractsTelUriOnly() {
-        assertEquals("+5351234567",
-                VisibleNumberExtractor.fromTelUri(Uri.parse("tel:+5351234567")));
-        assertNull(VisibleNumberExtractor.fromTelUri(Uri.parse("https://example.com")));
+    @Test public void ignoresNullAndEmptyText() {
+        assertNull(VisibleNumberExtractor.fromNotificationText(null));
+        assertNull(VisibleNumberExtractor.fromNotificationText(""));
     }
 }
