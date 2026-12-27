@@ -65,7 +65,7 @@ public class MainActivity extends Activity {
         TextView brand = text("CELLNUM LOC", 26, WHITE, true);
         page.addView(brand);
 
-        TextView subtitle = text("Detector local de llamadas privadas", 14, MUTED, false);
+        TextView subtitle = text("Detector local de llamadas privadas · v0.2.0", 14, MUTED, false);
         addSpace(page, 5);
         page.addView(subtitle);
 
@@ -107,11 +107,13 @@ public class MainActivity extends Activity {
         LinearLayout infoCard = card();
         infoCard.addView(text("• Llamada entrante detectada por Android", 14, WHITE, false));
         addSpace(infoCard, 7);
-        infoCard.addView(text("• Aviso explícito de «Número privado» si Teléfono lo publica en una notificación", 14, WHITE, false));
+        infoCard.addView(text("• Detección explícita de «Número privado» en las notificaciones visibles de Teléfono", 14, WHITE, false));
         addSpace(infoCard, 7);
         infoCard.addView(text("• Identificador desconocido/no disponible", 14, WHITE, false));
         addSpace(infoCard, 7);
         infoCard.addView(text("• Prefijo +53 visible, sin verificar su autenticidad", 14, WHITE, false));
+        addSpace(infoCard, 7);
+        infoCard.addView(text("• Clasificación prioritaria de privado y eliminación de eventos duplicados", 14, WHITE, false));
         page.addView(infoCard);
 
         addSpace(page, 12);
