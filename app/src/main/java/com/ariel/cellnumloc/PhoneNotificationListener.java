@@ -71,12 +71,22 @@ public class PhoneNotificationListener extends NotificationListenerService {
                 break;
             case NONE:
                 if (Notification.CATEGORY_CALL.equals(notification.category)) {
-                    CallEventStore.add(
-                            this,
-                            "CALL_NOTIFICATION",
-                            "Notificación de llamada observada; no contenía una indicación explícita de privacidad.",
-                            source
-                    );
+                    String visibleNumber = VisibleNumberExtractor.fromNotificationText(visibleText.toString());
+                    if (visibleNumber != null) {
+                        CallEventStore.add(
+                                this,
+                                "VISIBLE_NUMBER",
+                                "Número visible publicado por Teléfono: " + visibleNumber,
+                                source
+                        );
+                    } else {
+                        CallEventStore.add(
+                                this,
+                                "CALL_NOTIFICATION",
+                                "Notificación de llamada observada; Teléfono no publicó un número legible.",
+                                source
+                        );
+                    }
                 }
                 break;
         }
