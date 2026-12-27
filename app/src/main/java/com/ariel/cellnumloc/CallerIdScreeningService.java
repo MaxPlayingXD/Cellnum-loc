@@ -1,6 +1,7 @@
 package com.ariel.cellnumloc;
 
 import android.net.Uri;
+import android.os.Build;
 import android.telecom.Call;
 import android.telecom.CallScreeningService;
 import android.telecom.CallResponse;
@@ -13,7 +14,7 @@ import android.telecom.TelecomManager;
 public class CallerIdScreeningService extends CallScreeningService {
     @Override
     public void onScreenCall(Call.Details details) {
-        if (details == null) return;
+        if (details == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return;
 
         int direction = details.getCallDirection();
         Uri handle = details.getHandle();
