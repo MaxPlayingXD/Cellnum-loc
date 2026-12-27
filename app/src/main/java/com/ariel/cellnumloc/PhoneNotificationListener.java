@@ -62,10 +62,13 @@ public class PhoneNotificationListener extends NotificationListenerService {
                 );
                 break;
             case CUBA_PREFIX_VISIBLE:
+                String cubaNumber = VisibleNumberExtractor.fromNotificationText(visibleText.toString());
                 CallEventStore.add(
                         this,
-                        "CUBA_PREFIX_VISIBLE",
-                        "La notificación mostró un prefijo +53. No verifica la red ni el origen de la llamada.",
+                        "VISIBLE_NUMBER",
+                        cubaNumber != null
+                                ? "Número visible publicado por Teléfono: " + cubaNumber
+                                : "Teléfono mostró un prefijo +53, pero no publicó el número completo.",
                         source
                 );
                 break;
