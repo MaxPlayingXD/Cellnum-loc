@@ -68,7 +68,7 @@ public class MainActivity extends Activity {
         TextView brand = text("CELLNUM LOC", 26, WHITE, true);
         page.addView(brand);
 
-        TextView subtitle = text("Detector local de llamadas privadas · v0.2.0", 14, MUTED, false);
+        TextView subtitle = text("Identificador local de llamadas · v0.3.0", 14, MUTED, false);
         addSpace(page, 5);
         page.addView(subtitle);
 
@@ -196,9 +196,13 @@ public class MainActivity extends Activity {
             if ("RINGING".equals(kind)) {
                 incomingCount++;
             }
+            if ("VISIBLE_NUMBER".equals(kind)) {
+                visibleNumberCount++;
+            }
         }
 
         summaryText.setText("Llamadas entrantes registradas: " + incomingCount
+                + "\nNúmeros visibles registrados: " + visibleNumberCount
                 + "\nIndicaciones privadas explícitas: " + privateCount
                 + "\nLos datos se guardan solo en este dispositivo.");
         renderHistory(events);
